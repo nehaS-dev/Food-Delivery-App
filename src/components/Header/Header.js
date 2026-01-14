@@ -1,23 +1,81 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { MdLocationOn } from "react-icons/md";
+import Login from "../Auth/Login";
+import Signup from "../Auth/Signup";
 import "./Header.css";
+import "../Auth/auth.css";
 
-const Header = ({ onLoginClick, onSignupClick, userName  }) => {
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [selectedLocation, setSelectedLocation] = useState("");
+const Header = ({ searchText, setSearchText }) => {
+  const [showLogin, setShowLogin] = useState(false);
+  const [showSignup, setShowSignup] = useState(false);
+  const [userId, setUserId] = useState(null);
+  const [alertMessage, setAlertMessage] = useState("");
+  const [alertLoginMessage, setAlertLoginMessage] = useState("");
 
-  const dropdownRef = useRef(null);
+  const handleSignupClick = () => {
+    setShowSignup(true);
+  };
 
-  // Close dropdown on outside click
+  const handleSignupSuccess = (email) => {
+    setAlertMessage("Signup Successful");
+
+    setUserId(email.split("@")[0]); // 👈 same behavior as login
+    localStorage.setItem("userId", email.split("@")[0]);
+    setShowSignup(false);
+
+    setTimeout(() => {
+      setAlertMessage("");
+    }, 1500);
+  };
+
+  const handleLoginClick = () => {
+    setShowLogin(true);
+  };
+
+  const handleLoginSuccess = (email) => {
+    setAlertLoginMessage("Login Successful");
+
+    setUserId(email);
+    localStorage.setItem("userId", email);
+    setShowLogin(false);
+    setTimeout(() => {
+      setAlertLoginMessage("");
+    }, 1500);
+  };
+
   useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setShowDropdown(false);
+    const handleEsc = (event) => {
+      if (event.key === "Escape") {
+        setShowLogin(false);
       }
     };
+    if (showLogin) {
+      document.addEventListener("keydown", handleEsc);
+    }
+    return () => {
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [showLogin]);
 
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+  useEffect(() => {
+    const handleEsc = (event) => {
+      if (event.key === "Escape") {
+        setShowSignup(false);
+      }
+    };
+    if (showSignup) {
+      document.addEventListener("keydown", handleEsc);
+    }
+    return () => {
+      document.removeEventListener("keydown", handleEsc);
+    };
+  }, [showSignup]);
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem("userId");
+    if (storedUser) {
+      setUserId(storedUser);
+    }
   }, []);
 
   return (
@@ -25,75 +83,70 @@ const Header = ({ onLoginClick, onSignupClick, userName  }) => {
       <div className="header_logo">Zamota</div>
 
       <div className="header_search">
-        {/* LOCATION BLOCK */}
-        <div
-          className="location_wrapper"
-          ref={dropdownRef}
-          onClick={() => setShowDropdown(!showDropdown)}
-        >
+        <div className="location_search">
           <span className="location_icon">
             <MdLocationOn />
           </span>
-          <span
-            className={`location_text ${
-              !selectedLocation ? "placeholder" : ""
-            }`}
-          >
-            {selectedLocation || "Select location"}
-          </span>
+          <span className="location_text">Gurgaon</span>
           <span className="location_divider">|</span>
-
-          {showDropdown && (
-  <div className="location_dropdown">
-    {["Gurgaon", "Delhi", "Noida"].map((city) => (
-      <div
-        key={city}
-        onClick={(e) => {
-          e.stopPropagation();
-          setSelectedLocation(city);
-          setShowDropdown(false);
-        }}
-      >
-        {city}
-      </div>
-    ))}
-  </div>
-)}
-
         </div>
 
-        {/* SEARCH INPUT */}
         <input
           type="text"
-          className="search_input"
-          placeholder="Search for restaurants"
+          className="restaurant_search"
+          placeholder="Search for Restaurant"
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
         />
       </div>
 
-      <div className="header_auth">
-    {userName ? (
-        <span style={{ fontWeight: "bold", color: "#ff4d4d" }}>
-            Welcome, {userName}
-        </span>
-    ) : (
-        <>
+      <div className="auth_buttons">
+        {userId ? (
+          <>
+            <span className="user_id"> {userId.split("@")[0]}</span>
             <button
-                className="auth_login"
-                onClick={onLoginClick}
+              className="logout_button"
+              onClick={() => {
+                setUserId(null);
+                localStorage.removeItem("userId");
+              }}
             >
-                LogIn
+              Logout
             </button>
-
-            <button
-                className="auth_signup"
-                onClick={onSignupClick}
-            >
-                SignUp
+          </>
+        ) : (
+          <>
+            <button className="login_button" onClick={handleLoginClick}>
+              Login
             </button>
-        </>
-    )}
-</div>
+            <button className="signup_button" onClick={handleSignupClick}>
+              Signup
+            </button>
+          </>
+        )}
+      </div>
 
+      {showLogin && (
+        <div className="auth_overlay" onClick={() => setShowLogin(false)}>
+          <Login
+            onClose={() => setShowLogin(false)}
+            onSuccess={handleLoginSuccess}
+          />
+        </div>
+      )}
+      {alertLoginMessage && (
+        <div className="custom_alert">{alertLoginMessage}</div>
+      )}
+
+      {showSignup && (
+        <div className="auth_overlay" onClick={() => setShowSignup(false)}>
+          <Signup
+            onClose={() => setShowSignup(false)}
+            onSuccess={handleSignupSuccess}
+          />
+        </div>
+      )}
+      {alertMessage && <div className="custom_alert">{alertMessage}</div>}
     </header>
   );
 };
